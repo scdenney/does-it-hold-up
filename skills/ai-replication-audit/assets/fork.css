@@ -1,0 +1,18 @@
+/* Fork additions (scdenney/does-it-hold-up). Loaded only for the track layout. */
+#scorecard .paperList .paperName{padding-left:18px;grid-template-columns:56px minmax(0,1fr)}
+#scorecard .coauthors{margin-left:12px;color:var(--muted);font-size:13.5px;line-height:1.1;white-space:nowrap}
+#scorecard .trackHead{margin-top:22px}
+#scorecard .trackIntro{padding:12px 0 4px;border-bottom:1px solid var(--hair)}
+#scorecard .trackHeadline{font:700 21px/1.25 Georgia,serif;margin-bottom:9px}
+.trackNote{margin-top:8px;color:var(--muted)}
+.jointNote{margin:8px 0 0;color:var(--muted)}
+#scorecard .jointNote{margin:10px 0 2px}
+article.view .publication:has(+ .jointNote){margin-bottom:6px}
+article.view .jointNote{margin:0 0 22px}
+@media screen{
+  body:not(.fittingCard) #scorecard .groupRow:has(.soloToggle[aria-expanded="false"]) + .paperList{display:none}
+}
+@media screen and (max-width:820px){
+  #scorecard .paperList .paperName{padding-left:12px;grid-template-columns:51px minmax(0,1fr)}
+  #scorecard .coauthors{white-space:normal}
+}

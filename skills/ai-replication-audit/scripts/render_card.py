@@ -1,5 +1,6 @@
 """Draw a local, accessible PNG from the same reviewed extract as the dashboard."""
 import argparse
+from contextlib import contextmanager
 from functools import lru_cache
 from math import ceil
 from pathlib import Path
@@ -7,8 +8,9 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 from PIL.PngImagePlugin import PngInfo
 
-from card_data import (GRADE_KEY, LABELS, LEGEND, MATERIALS_PREFIX, QUESTIONS, REPLICATION_RULE,
-                       TOOL_LABEL, TOOL_URL, checked, masthead, materials, scorecard_groups)
+from card_data import (FORK_LABEL, FORK_URL, GRADE_KEY, JOINT_NOTICE, LABELS, LEGEND, MATERIALS_PREFIX,
+                       QUAL_NOTE, QUESTIONS, REPLICATION_RULE, TOOL_LABEL, TOOL_URL, checked, forked, joint,
+                       labels_for, masthead, materials, scorecard_groups, tracked)
 from check_trace import read
 from score_points import DIMENSIONS, outcome
 
@@ -35,12 +37,62 @@ def _font(size, style):
         "medium": ("seguisb.ttf", "arial.ttf", "Arial.ttf", "DejaVuSans.ttf"),
         "headline": ("georgiab.ttf", "Georgia Bold.ttf", "DejaVuSerif-Bold.ttf", *bold),
     }
+    themed_face = _theme_font(size, style)
+    if themed_face:
+        return themed_face
     for name in candidates[style]:
         try:
             return ImageFont.truetype(name, SCALE * size)
         except OSError:
             pass
     raise RuntimeError("Install Arial or DejaVu Sans in regular and bold for Pillow.")
+
+
+# Fork theme (scdenney/does-it-hold-up). Inactive unless the extract names it.
+# Cobalt marks a full result and Ochre a shortfall. Gold is too light on white.
+THEMES = {"pixels-and-patterns": {
+    "colors": ("#17171A", "#6E6E73", "#DDD6C4", "#1F4E9B", "#9A6B14"),
+    # (file, face name inside a collection, size factor). The bundled serif has a small x-height.
+    "fonts": {"headline": ((str(ASSETS / "fonts/EBGaramond-SemiBold.woff2"), None, 1.14),),
+              "normal": (("Avenir Next.ttc", "Regular", 1),),
+              "medium": (("Avenir Next.ttc", "Medium", 1),),
+              "bold": (("Avenir Next.ttc", "Demi Bold", 1),)}}}
+_THEME = None
+_FACES = {}
+
+
+def _theme_font(size, style):
+    """Return the themed face, or None so the original candidates apply."""
+    if not _THEME:
+        return None
+    for name, face, factor in THEMES[_THEME]["fonts"].get(style, ()):
+        pixels = round(SCALE * size * factor)
+        try:
+            if face is None:
+                return ImageFont.truetype(name, pixels)
+            if (name, face) not in _FACES:
+                # A collection orders its faces differently across system versions.
+                _FACES[name, face] = next((i for i in range(24)
+                                           if ImageFont.truetype(name, 20, index=i).getname()[1] == face))
+            return ImageFont.truetype(name, pixels, index=_FACES[name, face])
+        except (OSError, StopIteration):
+            continue
+    return None
+
+
+@contextmanager
+def themed(name):
+    """Draw with a named palette and fonts, then restore the original look."""
+    global INK, MUTED, HAIR, OLIVE, RUST, _THEME
+    saved = (INK, MUTED, HAIR, OLIVE, RUST, _THEME)
+    INK, MUTED, HAIR, OLIVE, RUST = THEMES[name]["colors"]
+    _THEME = name
+    _font.cache_clear()
+    try:
+        yield
+    finally:
+        INK, MUTED, HAIR, OLIVE, RUST, _THEME = saved
+        _font.cache_clear()
 
 
 def _width(value, size, style="normal"):
@@ -119,6 +171,11 @@ def footer_lines(data, roomy):
             rows.append((label, address))
     if data.get("review") == "external-pilot":
         rows.append(([("External pilot · No author review", "medium")], ""))
+    if joint(data) and any(p["authorship"] == "coauthored" for p in data["papers"]):
+        # A shared image travels without the page, so it carries the statement itself.
+        rows.append(([(JOINT_NOTICE, "normal")], ""))
+    if forked(data):
+        rows.append(([(FORK_LABEL, "medium")], FORK_URL[8:]))
     rows.append(([(TOOL_LABEL, "medium")], TOOL_URL[8:]))
     return rows
 
@@ -149,7 +206,8 @@ class _Card:
     def line(self, x1, y1, x2, y2, color, width):
         self.pen.line(_pixels(x1, y1, x2, y2), fill=color, width=round(width * SCALE))
 
-    def write(self, x, y, value, size, style="normal", fill=INK, align="l", width=None, center=False):
+    def write(self, x, y, value, size, style="normal", fill=None, align="l", width=None, center=False):
+        fill = INK if fill is None else fill
         if width:
             size = _fit(value, size, style, width)
         font = _font(size, style)
@@ -180,10 +238,10 @@ class _Card:
             row, col = divmod(i, columns)
             self.dot(x + col*step, center - height/2 + (row+.5)*step, step*.383, status)
 
-    def questions(self, height):
+    def questions(self, height, labels=LABELS, asked=QUESTIONS):
         self.start(height)
         center = height/2
-        fields = [(name, question) for name, question in zip(LABELS[:3], QUESTIONS, strict=True)]
+        fields = [(name, question) for name, question in zip(labels[:3], asked, strict=True)]
         for size in range(21, 14, -1):
             widths = [_width(name, size, "bold") + 6 + _width(q, size) for name, q in fields]
             gap = (self.span - sum(widths)) / 4
@@ -227,11 +285,11 @@ class _Card:
         self.write(self.left, height/2-1, text, 46, "headline", width=self.span-4, center=True)
         self.finish(HAIR)
 
-    def table_header(self, height):
+    def table_header(self, height, labels=LABELS):
         self.start(height)
         y = height/2
         self.write(self.left, y+9, "Average grades", 28, "headline", width=528)
-        for x, name, space in zip(CENTERS, LABELS, (212, 176, 110, 130), strict=True):
+        for x, name, space in zip(CENTERS, labels, (212, 176, 110, 130), strict=True):
             overall = name == "Overall"
             self.write(x, y+9, name, 23, "bold" if overall else "medium",
                        INK if overall else MUTED, "m", width=space)
@@ -248,7 +306,7 @@ class _Card:
     def group(self, height, group, recent=""):
         self.start(height)
         # The solo summary doubles as the heading for the paper rows below it.
-        solo = group["label"] == "Solo-authored"
+        solo = group["label"] == "Solo-authored" or group.get("kind") == "list"
         mid = height/2 - (14 if solo and recent else 0)
         end = self.left + self.write(self.left, mid, group["label"], 28, "bold",
                                      width=(236 if solo else 256)-self.left, center=True)
@@ -292,16 +350,21 @@ class _Card:
         self.write(journal if year_under_journal else 146, (base if year_under_journal else y)+32.5,
                    paper["year"], 20, "medium", MUTED, width=70, center=True)
         self.dots(statuses, y+18+grid_height/2, x=157 if year_under_journal else 233)
+        if paper.get("coauthors") and year_under_journal:
+            step, columns, _ = _grid(len(statuses))
+            start = 157 + min(len(statuses), columns)*step + 4
+            self.write(start, y+18+grid_height/2, paper["coauthors"], 19, "medium", MUTED,
+                       width=max(80, 640-start), center=True)
         self.grades(height/2, summary, False)
         self.finish(INK if last else HAIR)
 
-    def key(self, height, has_open):
+    def key(self, height, has_open, names=LEGEND):
         self.start(height)
         y = height/2
-        fields = [k for k in LEGEND if k != "open" or has_open]
+        fields = [k for k in names if k != "open" or has_open]
         lead = "One dot per main result"
         for size in range(24, 15, -1):
-            lengths = [40 + _width(LEGEND[k], size) for k in fields]
+            lengths = [40 + _width(names[k], size) for k in fields]
             spacing = (self.span - _width(lead, size, "medium") - sum(lengths))/len(fields)
             if spacing >= 20:
                 break
@@ -309,7 +372,7 @@ class _Card:
         for key, size_x in zip(fields, lengths):
             x += spacing
             self.dot(x+12, y, size/2, key)
-            self.write(x+40, y+8, LEGEND[key], size)
+            self.write(x+40, y+8, names[key], size)
             x += size_x
         self.finish()
 
@@ -327,9 +390,9 @@ class _Card:
             x += length + spacing
         self.finish()
 
-    def definition(self, height):
+    def definition(self, height, text=REPLICATION_RULE):
         self.start(height)
-        self.write(self.left, height/2, REPLICATION_RULE, 22, width=self.span, center=True)
+        self.write(self.left, height/2, text, 22, width=self.span, center=True)
         self.finish(HAIR)
 
     def footer(self, height, lines):
@@ -360,8 +423,8 @@ class _Card:
         self.finish()
 
 
-def _alt(name, summary, statuses=()):
-    grades = ", ".join(f"{label} {summary[label.lower()]['grade']}" for label in LABELS)
+def _alt(name, summary, statuses=(), labels=LABELS):
+    grades = ", ".join(f"{shown} {summary[label.lower()]['grade']}" for shown, label in zip(labels, LABELS))
     stop = "" if name.endswith((".", "!", "?")) else "."
     text = f"{name}{stop} {grades}."
     if statuses:
@@ -372,6 +435,11 @@ def _alt(name, summary, statuses=()):
 def render(data, *, locations="", solo=False, recent=False, roomy=False):
     """Use the same scope and claim counts as the interactive scorecard."""
     rows = checked(data)
+    if data.get("theme") and data["theme"] != _THEME:
+        with themed(data["theme"]):
+            return render(data, locations=locations, solo=solo, recent=recent, roomy=roomy)
+    if tracked(data, rows) and not solo:
+        return _render_tracked(data, rows, recent=recent, roomy=roomy)
     visible, summaries = scorecard_groups(data, rows, solo=solo)
     pilot = data.get("review") == "external-pilot"
     # A title limit never changes the inputs used for the group summaries.
@@ -437,6 +505,91 @@ def render(data, *, locations="", solo=False, recent=False, roomy=False):
         alt.append(f"{MATERIALS_PREFIX}{source[0]}: {source[1]}")
     if pilot:
         alt.append("External pilot · No author review")
+    if forked(data):
+        alt.append(f"{FORK_LABEL} {FORK_URL}")
+    alt.append(f"{TOOL_LABEL} {TOOL_URL}")
+    card.image.info["Audit date"] = data["date"]
+    return card.image, "\n".join(alt)
+
+
+def _render_tracked(data, rows, *, recent=False, roomy=False):
+    """Fork layout: one listed group per track, each followed by its own papers."""
+    _, summaries = scorecard_groups(data, rows)
+    byline = masthead(data)
+    author = data.get("author", "")
+    header = 116 if roomy else 98
+    table = 94 if roomy else 78
+    section = 88 if roomy else 71
+    display, checks, band, key, grades = (106, 78, 74, 78, 68) if roomy else (92, 66, 64, 66, 56)
+    footer_rows = footer_lines(data, roomy)
+    footer = (84 if roomy else 74) + 44*(len(footer_rows)-1)
+    first = summaries[0]
+    labels, asked, rule, names = labels_for(first["papers"][0][0])
+    steps = [(header, lambda c: c.header(header, byline, author if author and byline.endswith(author) else "")),
+             (display, lambda c: c.headline(display, first["headline"])),
+             (checks, lambda c: c.questions(checks, labels, asked)),
+             (band, lambda c: c.definition(band, rule)),
+             (table, lambda c: c.table_header(table, labels))]
+    alt = [f"Does It Hold Up? {byline}.", first["headline"] + "."]
+    alt.extend(f"{label}. {q}" for label, q in zip(labels[:3], asked, strict=True))
+    alt.extend((rule, "Average grades."))
+    for n, group in enumerate(summaries):
+        own, own_asked, own_rule, own_legend = labels_for(group["papers"][0][0])
+        if n:
+            # A later track brings its own headline, column names, questions and rule.
+            steps += [(section, lambda c, g=group: c.section(section, g["label"] + " track", g["headline"])),
+                      (table, lambda c, o=own: c.table_header(table, o)),
+                      (checks, lambda c, o=own, q=own_asked: c.questions(checks, o, q)),
+                      (band, lambda c, r=own_rule: c.definition(band, r))]
+            alt.append(f"{group['label']} track. {group['headline']}.")
+            alt.extend(f"{label}. {q}" for label, q in zip(own[:3], own_asked, strict=True))
+            alt.append(own_rule)
+        if own is not LABELS:
+            alt.append(QUAL_NOTE)
+        members = group["papers"]
+        shown = members[:5] if recent else members
+        hint = "Most recent papers" if len(shown) < len(members) else ""
+        height = max(112 if roomy else 94, 24 + 16*ceil(len(group["marks"])/20))
+        steps.append((height, lambda c, h=height, g=group, t=hint: c.group(h, g, t)))
+        alt.append(_alt(group["label"], group["scores"], labels=own) + " " + group["alt"] + ".")
+        if hint:
+            alt.append(hint + ".")
+        for i, (p, summary) in enumerate(shown):
+            lines, pts = _title_lines(p["name"])
+            grid = _grid(len(_statuses(p)))[2]
+            row = (116 if roomy else 101) + 30*(len(lines)-1) + max(0, grid-29)
+            last = i == len(shown)-1
+            steps.append((row, lambda c, a=(row, p, summary, lines, pts, last):
+                          c.paper(*a, year_under_journal=True)))
+            name = " ".join(part for part in (p["year"], p.get("abbrev"), p["name"], p.get("coauthors")) if part)
+            text = _alt(name, summary, labels=own)
+            marks = _statuses(p)
+            if marks:
+                words = {"full": "Meets all three checks", "partial": "Falls short on a check",
+                         "failed": own_legend["failed"], "open": "Open"}
+                text += " Claims in order. " + ". ".join(words[k] for k in marks) + "."
+            alt.append(text)
+    has_open = any(g["scores"]["fully_replicated"]["open"] for g in summaries)
+    card = _Card(sum(h for h, _ in steps) + key + grades + footer, roomy)
+    for _, draw in steps:
+        draw(card)
+    # The key uses the words of the leading track. A later track states its own rule above its rows.
+    card.key(key, has_open, names)
+    alt.append(f"One dot per main result. Solid circle = {names['full']}. "
+               f"Half circle = {names['partial']}. Crossed circle = {names['failed']}.")
+    if has_open:
+        alt.append("Empty circle = Open.")
+    card.grade_key(grades)
+    alt.append(". ".join(f"{g} {text}" for g, text in GRADE_KEY) + ".")
+    if any(g["scores"]["pending"] for g in summaries):
+        alt.append("Some checks are still open.")
+    card.footer(footer, footer_rows)
+    source = materials(data)
+    if source:
+        alt.append(f"{MATERIALS_PREFIX}{source[0]}: {source[1]}")
+    if any(label and label[0][0] == JOINT_NOTICE for label, _ in footer_rows):
+        alt.append(JOINT_NOTICE)
+    alt.append(f"{FORK_LABEL} {FORK_URL}")
     alt.append(f"{TOOL_LABEL} {TOOL_URL}")
     card.image.info["Audit date"] = data["date"]
     return card.image, "\n".join(alt)

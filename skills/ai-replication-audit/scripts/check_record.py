@@ -156,7 +156,7 @@ def save_record(folder, record, plan):
             json.dump(value,f,ensure_ascii=False,indent=2)
 
 
-def render(record, *, reader=False, audit_date=None, version=None):
+def render(record, *, reader=False, audit_date=None, version=None, track=None):
     def h(x):
         return html.escape(str(x) if x is not None else "Unavailable")
     notice = ("The author has the final say on which findings and corrections appear. "
@@ -175,7 +175,9 @@ def render(record, *, reader=False, audit_date=None, version=None):
         if not reader:
             tag = r["id"] + " · " + tag + " " + (r["issue"] or "")
         s.append('<article><h2>'+h(r["location"])+'</h2><small>'+h(tag)+'</small>')
-        fields = (("printed", "Printed"), ("original", "Original run"), ("maintained", "Maintained"),
+        # Fork: a qualitative record compares the page with its source, not with a rerun.
+        first, kept = ("Source as found", "Corrected text") if track == "qualitative" else ("Original run", "Maintained")
+        fields = (("printed", "Printed"), ("original", first), ("maintained", kept),
                   ("independent", "Independent check"), ("why", "Explanation"),
                   ("belief", "What still holds?"), ("reuse", "What changes for reuse?"))
         if not reader:

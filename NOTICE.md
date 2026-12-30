@@ -10,6 +10,13 @@
 
 The [MIT license](LICENSE) applies to original software in this project. Preserve the source credits and applicable terms for adapted material.
 
+## Fork additions
+
+This copy is the `scdenney/does-it-hold-up` fork of [Alexander Kustov's Does It Hold Up?](https://github.com/alexkustov/does-it-hold-up). The method, scoring and tooling are his. The fork adds an option to list coauthored papers, a qualitative track and a display theme. See [what the fork adds](skills/ai-replication-audit/references/fork.md). Neither Alexander Kustov nor Popular by Design has reviewed or endorsed these additions.
+
+- The qualitative track draws on active citation (Moravcsik 2010), Annotation for Transparent Inquiry (Kapiszewski and Karcher 2021), the DA-RT statement (Lupia and Elman 2014) and the Qualitative Transparency Deliberations (Jacobs et al. 2021). Full references are in [the track guide](skills/ai-replication-audit/references/qualitative.md#where-the-idea-comes-from). Their authors have not endorsed it.
+- The theme embeds subsets of [EB Garamond](https://github.com/octaviopardo/EBGaramond12), copyright 2017 The EB Garamond Project Authors, under the [SIL Open Font License 1.1](skills/ai-replication-audit/assets/fonts/OFL.txt).
+
 ## Scorecard logos
 
 You may reproduce the Does It Hold Up? Venn diagram and Popular by Design logo in copies of the template and in the scorecards and dashboards it generates. The logos imply no endorsement. All other uses are reserved.

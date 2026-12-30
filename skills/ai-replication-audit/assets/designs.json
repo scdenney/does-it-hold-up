@@ -1,5 +1,5 @@
 {
-  "version": "0.1.1",
+  "version": "0.1.1-scd.1",
   "max_repairs_per_issue": 3,
   "rules": {
     "core": {
@@ -97,6 +97,64 @@
         "state": "Check runtime, initialization, random generator, seeds and stopping rule. Compare trajectories and identify the earliest divergence or limit.",
         "summary": "Recompute outcomes from event histories. Check zero-event cases, timing and denominators.",
         "variation": "Compare replay with fresh streams. Report completed and failed runs, Monte Carlo uncertainty and the preplanned agreement criterion."
+      }
+    },
+    "source": {
+      "when": "Every main claim in a qualitative-track paper",
+      "risk": "A citation can point to a source that says less than the paper reports, or something else.",
+      "cases": {
+        "locate": "Retrieve every source cited for the claim from a stable location. Record edition, date, page or timestamp and how it was obtained. Give the number cited and the number retrieved. A source that cannot be retrieved stays open.",
+        "content": "Compare the paper's statement with the cited passage in its original language. Record whether the source says it, says less or says something else.",
+        "weight": "List the evidence the claim rests on and what each piece contributes. Identify the pieces whose loss would change the claim."
+      }
+    },
+    "quotation": {
+      "when": "Direct quotation or close paraphrase",
+      "risk": "A trimmed sentence, an ellipsis or a silent edit can change what the speaker said.",
+      "cases": {
+        "wording": "Compare each quotation with the source word for word. Give the text as printed and as found. Record omissions, insertions and altered words.",
+        "context": "Read the surrounding passage. Check that speaker, addressee, date and the point being made match the paper's use."
+      }
+    },
+    "citation": {
+      "when": "A finding or position attributed to earlier scholarship",
+      "risk": "A cited study can be credited with a stronger or different claim than it makes.",
+      "cases": {
+        "attribution": "Read the cited work at the cited page. Check that it makes the attributed claim with the same scope, direction and strength.",
+        "standing": "Check whether the cited finding was later corrected, retracted or revised by its authors, and whether the paper relies on a secondhand report of it."
+      }
+    },
+    "interview": {
+      "when": "Interviews, focus groups or fieldwork observation",
+      "risk": "Counts, roles and the choice of quoted participants can drift from the fieldwork record.",
+      "cases": {
+        "count": "Rebuild the number of interviews, participants, sites and dates from the fieldwork record. Compare with every count the paper prints.",
+        "selection": "Compare recruitment, refusals and participant characteristics with the paper's description. Check whether quoted participants are typical of the set or exceptions.",
+        "attribution": "Trace each quoted or paraphrased statement to a transcript or note. Check the speaker's described role and that no detail identifies a protected participant."
+      }
+    },
+    "document": {
+      "when": "Archival, official, legal or media documents, including sources read in translation",
+      "risk": "A later version, a different edition or a loose translation can carry a different meaning.",
+      "cases": {
+        "provenance": "Identify the issuing body, date, version and language of each document. Check that the paper cites the version it relies on and that later versions leave the point unchanged.",
+        "translation": "Translate the cited passage independently from the original. Compare the terms that carry the argument and record defensible alternative renderings."
+      }
+    },
+    "chronology": {
+      "when": "A dated sequence of events or a narrative of cause and effect",
+      "risk": "A wrong date or an omitted event can reverse the order the argument depends on.",
+      "cases": {
+        "dates": "Rebuild the timeline from sources independent of the paper. List each date as printed and as found, in the same order.",
+        "sequence": "Check that each claimed cause precedes its effect. Search the same period for an omitted event that offers a rival account."
+      }
+    },
+    "case": {
+      "when": "Case selection, comparison across cases or a general claim drawn from cases",
+      "risk": "Cases chosen for their outcome can support a claim that other cases contradict.",
+      "cases": {
+        "selection": "Reconstruct why these cases were chosen and what wider set they stand for. Check whether the selection depended on the outcome.",
+        "rival": "State the strongest alternative explanation and the evidence that would separate it from the paper's account. Search the paper's own sources and at least one outside source for that evidence."
       }
     },
     "custom": {

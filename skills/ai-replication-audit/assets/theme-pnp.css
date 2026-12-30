@@ -1,0 +1,34 @@
+/* Pixels and Patterns theme (Obangsaek palette). Loaded only when the extract names it.
+   The original rules name Georgia and Segoe UI throughout. Redefining those two family
+   names here restyles every rule without editing any of them. */
+@font-face{font-family:"Georgia";font-weight:400;font-style:normal;size-adjust:113%;src:url(%%EBG_REGULAR%%) format("woff2")}
+@font-face{font-family:"Georgia";font-weight:700;font-style:normal;size-adjust:113%;src:url(%%EBG_SEMIBOLD%%) format("woff2")}
+@font-face{font-family:"Segoe UI";font-weight:400;src:local("AvenirNext-Regular"),local("Avenir Next Regular"),local("Segoe UI"),local("HelveticaNeue"),local("Arial")}
+@font-face{font-family:"Segoe UI";font-weight:500;src:local("AvenirNext-Medium"),local("Avenir Next Medium"),local("Segoe UI Semibold"),local("HelveticaNeue-Medium"),local("Arial")}
+@font-face{font-family:"Segoe UI";font-weight:600;src:local("AvenirNext-DemiBold"),local("Avenir Next Demi Bold"),local("Segoe UI Semibold"),local("HelveticaNeue-Bold"),local("Arial Bold")}
+@font-face{font-family:"Segoe UI";font-weight:700;src:local("AvenirNext-Bold"),local("Avenir Next Bold"),local("Segoe UI Bold"),local("HelveticaNeue-Bold"),local("Arial Bold")}
+
+/* Cobalt marks a full result and Ochre a shortfall. Gold is too light for a mark on paper (1.9:1). */
+:root{--ink:#17171a;--blue:#1f4e9b;--muted:#6e6e73;--hair:#ddd6c4;--light:rgba(154,107,20,.07);--pale:rgba(31,78,155,.09);--sage:#1f4e9b;--rust:#9a6b14;--sky:#1f4e9b}
+header strong,.toolHome,.toolHome strong{color:var(--ink)}
+.item .related summary,.repairs .published summary{color:var(--blue)}
+.repairBody .fix strong{color:var(--sage)}
+.avg sup,p.gradeNote b{color:var(--rust)}
+.repair:target{background:rgba(154,107,20,.08)}
+
+/* The warm page is for screens. Print and the PNG stay on white, as in the original. */
+@media screen{
+  :root{--paper:#f3efe3;--panel:#ebe6d7;--muted:#5e5e63}
+  body:not(.dashboard-dark){background:var(--paper)}
+  body:not(.dashboard-dark) .band{background:var(--paper)}
+  /* The logo files have a white ground. Blend it into the page, as the original does in dark mode. */
+  body:not(.dashboard-dark) :is(header .venn,.brand){mix-blend-mode:multiply}
+  body:not(.dashboard-dark) :is(.dots .part,.status.part:before){background:linear-gradient(to right,var(--rust) 50%,var(--paper) 50%)}
+  body:not(.dashboard-dark) :is(.dots .open,.status.open:before){background:var(--paper)}
+  body:not(.dashboard-dark) #scorecard .tally .bead:is(.partial,.open){background:var(--paper)}
+  body:not(.dashboard-dark) #scorecard .tally .bead.partial{background:linear-gradient(to right,var(--rust) 50%,var(--paper) 50%)}
+  body:not(.dashboard-dark) :is(.utility button,.export a,.settings .choices,.settings .output a,.settings .output button){background:var(--paper);border-color:#cfc8b5}
+  body:not(.dashboard-dark) :is(.settings,.settings .panel){background:var(--panel)}
+  body:not(.dashboard-dark) .repairs .compare tr th:first-child{background:var(--paper)}
+  body:not(.dashboard-dark) :is(.repairs .compare thead tr th:first-child,.explainAvg){background:#e3e6ea}
+}

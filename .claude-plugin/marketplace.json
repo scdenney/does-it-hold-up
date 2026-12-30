@@ -4,7 +4,7 @@
     "name": "Alexander Kustov"
   },
   "metadata": {
-    "version": "0.1.1",
+    "version": "0.1.1-scd.1",
     "description": "Check main claims, assess robustness and inference, and prepare a private replication package and scorecard."
   },
   "plugins": [

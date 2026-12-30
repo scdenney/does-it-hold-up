@@ -1,0 +1,22 @@
+/* Pixels and Patterns, dark values (Night, Bone, brighter cobalt and gold). Appended to the
+   screen-only theme sheet so it follows the original dark rules and overrides only their colors. */
+body.dashboard-dark{
+  --page:#14161c;
+  --surface:#1c1f27;
+  --ink:#efe8d7;
+  --blue:var(--ink);
+  --muted:#b5af9f;
+  --hair:#343743;
+  --line:#8e8a7e;
+  --control-edge:#6a6c76;
+  --light:#1b1e26;
+  --pale:#1a2333;
+  --sky:#e8b23e;
+  --sage:#3d6fcb;
+  --rust:#e8b23e;
+}
+.dashboard-dark .settings .choices button[aria-pressed=true]{background:#efe8d7;color:var(--page)}
+.dashboard-dark .repair:target{background:#221d12}
+@media (max-width:780px){
+  .dashboard-dark .repairs .repair:target .compare tr th:first-child{background:#221d12}
+}

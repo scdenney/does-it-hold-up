@@ -27,6 +27,12 @@ CHECKS = {
     "R2": ("Robustness", "Does the finding hold under other reasonable analyses?"),
     "R3": ("Rigor of inference", "Does the evidence justify the conclusion?"),
 }
+# Fork: the same three slots, named for sources in place of data.
+QUAL_CHECKS = {
+    "R1": ("Traceability", "Can the cited evidence be found, and does it say what the paper reports?"),
+    "R2": ("Corroboration", "Does the claim hold against other sources and readings?"),
+    "R3": CHECKS["R3"],
+}
 MONTHS = "January February March April May June July August September October November December".split()
 
 
@@ -169,6 +175,7 @@ def credit_blocks(credit):
 
 def render(meta, summary, entries, folder):
     fonts()
+    checks = QUAL_CHECKS if meta.get("track") == "qualitative" else CHECKS
     stamp = date.fromisoformat(meta["as_of"])
     day = f"{stamp.day} {MONTHS[stamp.month - 1]} {stamp.year}"
     title, author, journal, doi = (meta[k] for k in ("title", "author", "journal", "doi"))
@@ -182,8 +189,8 @@ def render(meta, summary, entries, folder):
         bottom = draw(top) + 16
     top += [(para(HEADING.upper(), 10, 14, "SB", ACCENT), 6), (para(summary), 12)]
     if entries:
-        md.append("\n".join(f"- **{name}** · {meaning}" for name, meaning in CHECKS.values()))
-        key = Table(list(CHECKS.values()), colWidths=[105, WIDTH - 105], style=[
+        md.append("\n".join(f"- **{name}** · {meaning}" for name, meaning in checks.values()))
+        key = Table(list(checks.values()), colWidths=[105, WIDTH - 105], style=[
             ("FONTNAME", (0, 0), (-1, -1), "S"), ("FONTNAME", (0, 0), (0, -1), "SB"),
             ("FONTSIZE", (0, 0), (-1, -1), 9.6), ("LEADING", (0, 0), (-1, -1), 12.5),
             ("TEXTCOLOR", (0, 0), (-1, -1), HexColor(GRAY)),
@@ -196,7 +203,7 @@ def render(meta, summary, entries, folder):
         if not blocks or blocks[-1][0] != category:
             md.append("## " + category)
         heading, location, body = (entry[k] for k in ("heading", "location", "body"))
-        names = " · ".join(CHECKS[key][0] for key in entry["dimensions"])
+        names = " · ".join(checks[key][0] for key in entry["dimensions"])
         md.extend(["### " + heading, "**" + names + "** · *" + location + "*", body])
         parts = [(para(heading, 12.4, 16, "GB"), 2), (issue_line(names, location), 5)]
         parts += [(para(text), 6) for text in body.split("\n\n")]

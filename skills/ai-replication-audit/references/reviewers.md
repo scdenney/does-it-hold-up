@@ -68,3 +68,18 @@ The third file carries `paper`, `plan_sha256`, a new `reviewer` ID, `reviews_sha
 Use `first`, `second`, `open` or `revise`. Use `dismiss` only for an issue the evidence does not support. For `revise`, add a `replacement` with `interpretation` and either `points` for a judgment or `severity` and `affects` for an issue. The same rules on scope apply to replacement issues. An `open` issue keeps every check identified by either reviewer in `affects` open. Their original judgments remain visible in the private record. A dismissal leaves those grades alone. A concern that matters only for a secondary result remains documented even if no main judgment changes.
 
 Run the same command with `--third c.json`. Preserve the comparison beside the three records and check every final disposition against the evidence. Transfer the reconciled results to the private ledger before author review. For each new full audit, add `"reviews": ["P001/a.json", "P001/b.json"]` beside the paper’s `plan` in `claims.json`. Append `"P001/c.json"` only for disputes. Use paths relative to the ledger. The scoring command repeats reconciliation and checks every linked score. A check left open has a `null` score. The commands change no scores or author decisions. If later evidence changes a judgment, reopen only the affected items and keep the original round.
+
+## Reviewers from different model families
+
+This section is a [fork addition](fork.md). Two reviewers from one model family share training and tend to share blind spots. Where the material may leave the machine, draw the two reviewers from different vendors and give disputes to a third. Record the arrangement per paper before the first review, in the private inventory, as `ai_access`.
+
+| `ai_access` | Reviewer A | Reviewer B | Third, for disputes |
+|---|---|---|---|
+| `public` | Model from vendor 1 | Model from vendor 2 | Model from vendor 3 |
+| `single-vendor` | One model, first context | Same vendor, separate context | Same vendor, a different model where one exists |
+
+Use `public` only when every file the reviewers need is already public or cleared for each vendor's terms. Check the [access rules](PROTOCOL.md#1-define-the-collection-before-looking-at-the-results) for each vendor separately. Permission to use one hosted model says nothing about another. If any input is restricted or unclear, use `single-vendor` with the vendor the agreement covers, or keep the files away from hosted models altogether.
+
+Give each reviewer the same frozen plan, evidence and rubric, in a fresh context with no access to the other review. Run an outside reviewer read-only. Ask it for the review JSON only and save it yourself as `a.json`, `b.json` or `c.json`. `reconcile_reviews.py` compares the files as before and does not care which model wrote them.
+
+State the models and the arrangement in each paper's `roles`, for example "Reviewer A: vendor 1 model. Reviewer B: vendor 2 model. Disputes: vendor 3 model." Label a `single-vendor` review as same-family review. Different vendors make shared errors less likely. They do not make the reviews independent of the shared inputs, and a shared computation remains one computation.

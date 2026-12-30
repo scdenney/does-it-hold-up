@@ -1,0 +1,41 @@
+{
+  "paper": "Fictional example · harbor closure",
+  "scope": "main",
+  "main_claims": [
+    "C1"
+  ],
+  "occurrences": [
+    {
+      "id": "page4.quote",
+      "claims": [
+        "C1"
+      ],
+      "location": "Page 4, quotation from the harbor master",
+      "printed": "We will reopen the harbor by spring."
+    },
+    {
+      "id": "abstract.count",
+      "claims": [
+        "C1"
+      ],
+      "location": "Abstract, sentence 3",
+      "printed": "24 interviews",
+      "numeric": {
+        "units": " interviews",
+        "rounding": "half_even"
+      }
+    },
+    {
+      "id": "methods.count",
+      "claims": [
+        "C1"
+      ],
+      "location": "Page 3, fieldwork paragraph",
+      "printed": "21 interviews",
+      "numeric": {
+        "units": " interviews",
+        "rounding": "half_even"
+      }
+    }
+  ]
+}

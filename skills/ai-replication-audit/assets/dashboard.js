@@ -15,8 +15,7 @@
         button.onclick = () => { options[k] = button.dataset[k]; update(); };
       }
     }
-    const hint = one('.recentHint');
-    if (hint) hint.textContent = options.limit === 'top' ? 'Most recent papers' : '';
+    for (const hint of all('.recentHint')) hint.textContent = options.limit === 'top' ? 'Most recent papers' : '';
     const name = [options.scope, options.limit, options.spacing].join('-');
     const asset = images[name];
     one('#png').hidden = !asset;
@@ -59,8 +58,7 @@
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   };
-  const toggleSolo = one('.soloToggle');
-  if (toggleSolo) {
+  for (const toggleSolo of all('.soloToggle')) {
     toggleSolo.onclick = () => {
       toggleSolo.setAttribute('aria-expanded', String(toggleSolo.getAttribute('aria-expanded') !== 'true'));
     };

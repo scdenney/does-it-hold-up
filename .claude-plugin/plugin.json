@@ -1,7 +1,7 @@
 {
   "name": "does-it-hold-up",
-  "version": "0.1.1",
-  "description": "Check main claims, assess robustness and inference, and prepare a private replication package and scorecard.",
+  "version": "0.1.1-scd.1",
+  "description": "Check main claims, assess robustness and inference, and prepare a private replication package and scorecard. Fork with listed joint work and a qualitative track.",
   "author": {
     "name": "Alexander Kustov"
   },

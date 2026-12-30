@@ -1,5 +1,9 @@
 # Does It Hold Up?
 
+> **This is a fork.** Alexander Kustov created *Does It Hold Up?* The text following this note is his original README. It is verbatim his, unchanged. I have, however, repurposed his tool for a self-audit of my own. Credit goes to Alexander for the method, for scoring, and indeed for nearly all of the code. I have added three new options. The first is an option for listing individual coauthored papers. The second is an option for auditing papers that rely on sources rather than data (runs on a separate track). The third is a display theme. By default, each of the new options is disabled (unless specified in the input files). The qualitative track option is new (not yet tried on actual papers). These new additions have not been reviewed or endorsed by Alexander. Please read the description of [what the fork is adding](skills/ai-replication-audit/references/fork.md) first. If none of the new options are of interest to you, use [the original tool](https://github.com/alexkustov/does-it-hold-up).
+>
+> Steven Denney
+
 We all make mistakes. How often, though, do we go back and check whether any of them made it into our published work before someone brings it up? I put together this tool to make it easier for you to do a *good-faith* audit of your own research with the help of AI.
 
 For instance, you can attach a PDF of one of your papers and the appendix to a regular chat and ask the following:

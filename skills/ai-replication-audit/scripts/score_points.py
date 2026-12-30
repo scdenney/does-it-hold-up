@@ -185,6 +185,10 @@ def reviewed(ledger, *, records=None, only=None):
         if "authorship" in p:
             need(p["authorship"] in ("solo", "coauthored"), "Specify solo or coauthored authorship")
             summary["authorship"] = p["authorship"]
+        if "track" in p:
+            # Fork: the track is fixed at inventory and travels with the scores.
+            need(p["track"] in ("quantitative", "qualitative"), "Specify a quantitative or qualitative track")
+            summary["track"] = p["track"]
         main = {c["code"]: c["points"] for c in p["claims"] if c["main"]}
         need(set(main) == set(record["main_ids"]),
              "Reconcile main claim IDs with the frozen plan. Keep open claims in the denominator.")
@@ -270,6 +274,15 @@ def private_summary(ledger):
         solo = [row for row in rows if row[1]["authorship"] == "solo"]
         if solo:
             output["solo_authored"] = portfolio(solo)
+    if any("track" in s for _, s in rows):
+        # Fork: the two methods are never averaged into one headline.
+        for name in ("quantitative", "qualitative"):
+            members = [row for row in rows if row[1].get("track", "quantitative") == name]
+            if members:
+                output[name] = portfolio(members)
+        if "qualitative" in output:
+            output["qualitative"]["title"] = output["qualitative"]["title"].replace(
+                "fully replicated", "fully supported")
     return output
 
 

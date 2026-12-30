@@ -8,9 +8,10 @@ from pathlib import Path
 import re
 from urllib.parse import quote
 
-from card_data import (GRADE_KEY, LABELS, LEGEND as STATUS, MATERIALS_PREFIX, QUESTIONS,
-                       REPLICATION_RULE, TOOL_LABEL, TOOL_URL, check, masthead, materials,
-                       scorecard_groups)
+from card_data import (FORK_LABEL, FORK_URL, GRADE_KEY, JOINT_NOTICE, LABELS, LEGEND as STATUS,
+                       MATERIALS_PREFIX, QUAL_NOTE, QUESTIONS, REPLICATION_RULE, TOOL_LABEL, TOOL_URL,
+                       check, forked, joint, labels_for, masthead, materials, scorecard_groups,
+                       track, tracked)
 from check_trace import need, text
 from native_package import package_folder
 from score_points import DIMENSIONS, grade, outcome, result_grade
@@ -66,19 +67,20 @@ def materials_link(data):
             f'<span class="materialsAddress">{h(url[8:])} ↗</span></a>')
 
 
-def footer(target, label, *, pilot=False, link=""):
+def footer(target, label, *, pilot=False, link="", fork=False):
+    credit = f"{FORK_LABEL}\n    {external(FORK_URL, FORK_URL[8:])}<br>" if fork else ""
     notice = "<div>External pilot · No author review</div>" if pilot else ""
     if target:
         link = f'<a href="#{target}">{h(label)}</a>'
     logo = uri((ASSETS / "pbd.png").read_bytes(), "image/png")
-    return f"""<footer><div>{link}{notice}<div>{TOOL_LABEL}
+    return f"""<footer><div>{link}{notice}<div>{credit}{TOOL_LABEL}
     {external(TOOL_URL, TOOL_URL[8:])}</div></div>
     <img class="brand" src="{logo}" alt="Popular by Design"></footer>"""
 
 
-def questions():
+def questions(labels=LABELS, asked=QUESTIONS):
     fields = '<i aria-hidden="true"></i>'.join(
-        f"<span><strong>{k}</strong> {q}</span>" for k, q in zip(LABELS, QUESTIONS))
+        f"<span><strong>{k}</strong> {q}</span>" for k, q in zip(labels, asked))
     return f'<div class="qWrap" role="region" aria-label="The three checks" tabindex="0"><div class="threeQ">{fields}</div></div>'
 
 
@@ -91,33 +93,34 @@ def grade_key():
         f'<span><b>{letter}</b> {text}</span>' for letter, text in GRADE_KEY) + '</div>'
 
 
-def legend(pending):
-    marks = "".join(f'<span class="status {STYLE[k]}">{v}</span>' for k, v in STATUS.items()
+def legend(pending, names=STATUS):
+    marks = "".join(f'<span class="status {STYLE[k]}">{v}</span>' for k, v in names.items()
                     if pending or k != "open")
     return f'<div class="legend"><div><b>One dot per main result</b>{marks}</div>{grade_key()}</div>'
 
 
-def letters(values):
+def letters(values, labels=LABELS):
     return "".join(f'<span><small>{label}</small><b class="grade{v}">{v}</b></span>'
-                   for label, v in zip(LABELS, values, strict=True))
+                   for label, v in zip(labels, values, strict=True))
 
 
-def grades(summary):
+def grades(summary, labels=LABELS):
     return ''.join(f'<span class="avg"><small>{label}</small><b class="grade{summary[key]["grade"]}">{summary[key]["grade"]}</b></span>'
-                   for key,label in zip(KEYS, LABELS, strict=True))
+                   for key,label in zip(KEYS, labels, strict=True))
 
 
 def dots(page):
     items = []
+    names = labels_for(page["paper"])[3]
     for claim in page["items"]:
         status = outcome(claim["points"])
-        label = h(claim["name"] + " · " + STATUS[status])
+        label = h(claim["name"] + " · " + names[status])
         items.append(f'<a class="dot {STYLE[status]}" href="#{claim["target"]}" title="{label}" aria-label="{label}"></a>')
     return '<span class="dots single">' + "".join(items) + "</span>"
 
 
-def row(lead, summary, css):
-    return f'<div class="chartRow {css}">{lead}<div class="quad">{grades(summary)}</div></div>'
+def row(lead, summary, css, labels=LABELS):
+    return f'<div class="chartRow {css}">{lead}<div class="quad">{grades(summary, labels)}</div></div>'
 
 
 def tally(summary):
@@ -126,18 +129,18 @@ def tally(summary):
     return f'<span class="tally" role="img" aria-label="{description}" title="{description}">{beads}</span>'
 
 
-def group(summary, *, expandable=False):
-    css = "aggregate" if summary["label"] == "All papers" else "band solo"
+def group(summary, *, expandable=False, ids=("soloHeading", "soloList"), labels=LABELS):
+    css = "aggregate" if summary["label"] == "All papers" and summary.get("kind") != "list" else "band solo"
     label = f'<strong>{h(summary["label"])}</strong>'
     if expandable:
-        label = f"""<div class="soloLabel"><button type="button" class="soloToggle" id="soloHeading"
-        aria-controls="soloList" aria-expanded="true">{label}
+        label = f"""<div class="soloLabel"><button type="button" class="soloToggle" id="{ids[0]}"
+        aria-controls="{ids[1]}" aria-expanded="true">{label}
         <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
         <path d="M2.5 5.5L8 11l5.5-5.5" fill="none" stroke="currentColor" stroke-width="2"
         stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <span class="recentHint"></span></div>"""
     lead = f'<div class="groupName">{label}{tally(summary)}</div>'
-    return row(lead, summary["scores"], "groupRow " + css)
+    return row(lead, summary["scores"], "groupRow " + css, labels)
 
 
 def headlines(summaries):
@@ -152,16 +155,16 @@ def paper_row(page, i):
     journal = h(page["entry"].get("journal", ""))
     lead = f"""<div class="paperName"><span class="journal">
     <small title="{journal}">{h(p.get("abbrev", ""))}</small><span class="paperYear">{h(p["year"])}</span></span>
-    <div><a class="paperLink" href="#{page["id"]}">{h(p["name"])}</a><span class="paperMeta">{dots(page)}</span></div></div>"""
-    return row(lead, page["summary"], "paperRow" + (" older" if i >= 5 else ""))
+    <div><a class="paperLink" href="#{page["id"]}">{h(p["name"])}</a><span class="paperMeta">{dots(page)}{coauthors(p)}</span></div></div>"""
+    return row(lead, page["summary"], "paperRow" + (" older" if i >= 5 else ""), labels_for(p)[0])
 
 
-def controls(n, mixed, *, pilot=False):
+def controls(n, mixed, *, pilot=False, titles="Solo titles"):
     options = []
     if mixed:
         options.append(("Papers", "scope", [("all", "All papers"), ("solo", "Solo only")]))
     if n > 5 and not pilot:
-        options.append(("Solo titles", "limit", [("all", "All"), ("top", "Most recent")]))
+        options.append((titles, "limit", [("all", "All"), ("top", "Most recent")]))
     options.append(("Spacing", "spacing", [("compact", "Compact"), ("roomy", "Roomy")]))
     fields = []
     for head, key, choices in options:
@@ -190,6 +193,8 @@ def controls(n, mixed, *, pilot=False):
 
 
 def scorecard(data, rows, pages):
+    if tracked(data, rows):
+        return tracked_scorecard(data, rows, pages)
     pilot = data.get("review") == "external-pilot"
     _, summaries = scorecard_groups(data, rows)
     pending = bool(summaries[0]["scores"]["fully_replicated"]["open"])
@@ -217,7 +222,7 @@ def scorecard(data, rows, pages):
     <details class="scope"><summary>What the audit covered</summary>
     <p>Each paper has equal weight. {hint} {h(data["scope"])}</p>
     </details><p class="methodLink"><a href="#method">How the grades work</a></p>
-    {footer("", "", pilot=pilot, link=materials_link(data))}</section>"""
+    {footer("", "", pilot=pilot, link=materials_link(data), fork=forked(data))}</section>"""
 
 
 def estimate_table(table, target):
@@ -247,12 +252,12 @@ def estimate_table(table, target):
     <p class="small">{h(table.get("note",""))}</p><a download="{target}.csv" href="{data}">Download estimates (CSV)</a></details>"""
 
 
-def result(item, link, flags):
+def result(item, link, flags, labels=LABELS, names=STATUS):
     pts, key = item["points"], item["target"]
     status = outcome(pts)
     values = [grade(x) for x in pts] + [result_grade(pts)]
     proof = "".join(f'<div><dt>{label} <b>{grade(v)}</b></dt><dd>{h(reason)}</dd></div>'
-                    for label, v, reason in zip(LABELS, pts, item["reasons"]))
+                    for label, v, reason in zip(labels, pts, item["reasons"]))
     info = f'<span class="finding">{h(item["description"])}</span>' if item.get("description") else ""
     extra = ""
     if item.get("quote"):
@@ -263,8 +268,8 @@ def result(item, link, flags):
     return f"""<section class="item" id="{key}"><details class="result">
     <summary><span class="openicon" aria-hidden="true"></span>
     <span class="copy"><span class="line"><strong>{h(item["name"])}</strong>
-    <span class="status {STYLE[status]}">{STATUS[status]}</span></span>{info}</span>
-    <span class="letters">{letters(values)}</span></summary>
+    <span class="status {STYLE[status]}">{names[status]}</span></span>{info}</span>
+    <span class="letters">{letters(values, labels)}</span></summary>
     <div class="proof"><dl>{proof}</dl>
     <div class="sources"><span>{h(item.get('location', ''))}</span><span><a href="{link}">Evidence report</a>
     <a href="#{key}">Link to result</a></span></div>{extra}</div></details>{flags}</section>"""
@@ -344,7 +349,9 @@ def paper_page(page, pages, data):
         doi = entry["doi"]
         need(re.fullmatch(r"10\.\d{4,9}/[^\s?#]+", doi), "Use a DOI without an address prefix.")
         source = external("https://doi.org/" + quote(doi, safe="/();:.-_"), "Published paper")
-    publication = " · ".join(h(v) for v in (entry.get("journal", p.get("abbrev")), p["year"]) if v)
+    publication = " · ".join(h(v) for v in (entry.get("authors"), entry.get("journal", p.get("abbrev")), p["year"]) if v)
+    labels, asked, _, names = labels_for(p)
+    columns = "".join(f"<span>{label}</span>" for label in labels)
     intro = entry.get("intro", p.get("finding") or p.get("flag", ""))
     lead = f'<div><h2>Research questions</h2><p>{h(headline)}</p></div>' if headline and headline != title else ""
     if intro and intro != headline:
@@ -353,11 +360,13 @@ def paper_page(page, pages, data):
         lead = f'<section class="profileIntro">{lead}</section>'
     setting = f'<p class="setting">{h(entry["setting"])}</p>' if entry.get("setting") else ""
     flags, repairs = issues(page)
-    results = "".join(result(item, link, "".join(flags[item["code"]])) for item in page["items"])
+    results = "".join(result(item, link, "".join(flags[item["code"]]), labels, names) for item in page["items"])
     expand = '<button type="button" class="expand">Expand all</button>' if len(page["items"]) > 1 else ""
     evidence = f'<a href="{link}">Full evidence report</a>'
     if entry.get("handoff"):
         for path, label in handoff_links(entry).items():
+            if track(p) == "qualitative" and not path.endswith(".pdf"):
+                label = "Source appendix"
             evidence += f' <a href="{h(quote(entry["handoff"] + "/" + path))}">{label}</a>'
     if entry.get("package"):
         evidence += f' <a href="{h(quote(entry["package"]))}">Replication package</a>'
@@ -368,19 +377,19 @@ def paper_page(page, pages, data):
     return f"""<article id="{target}" class="view" data-name="{h(p['name'])}" hidden>
     <nav><a href="#scorecard">← Scorecard</a>{select}</nav>
     <h1 class="paperTitle">{h(title)}</h1>
-    <div class="publication"><span>{publication}</span>{source}</div>{lead}{setting}
-    <div class="listTop"><div><h2>{heading}</h2>{expand}</div><div class="heads" aria-hidden="true">{COLUMNS}</div></div>
+    <div class="publication"><span>{publication}</span>{source}</div>{joint_note(p, data)}{lead}{setting}
+    <div class="listTop"><div><h2>{heading}</h2>{expand}</div><div class="heads" aria-hidden="true">{columns}</div></div>
     <div class="stats band"><span class="count">{count}</span>
-    <div class="letters" aria-label="{count}">{grades(s)}</div></div>
-    {results}{questions()}{guide(True, c["open"])}{repairs}
+    <div class="letters" aria-label="{count}">{grades(s, labels)}</div></div>
+    {results}{questions(labels, asked)}{track_note(p)}{guide(True, c["open"])}{repairs}
     <details class="scope"><summary>What the audit covered</summary>
     <p>{h(entry.get("scope", data["scope"]))} · Protocol version · {h(data['version'])}</p><p>{h(entry['roles'])}</p>
     {note}</details>
     <div class="tools">{evidence}</div>
-    {footer(directory, "Selected papers →" if pilot else "All solo papers →", pilot=pilot)}</article>"""
+    {footer(directory, "Selected papers →" if pilot else list_title(data) + " →", pilot=pilot, fork=forked(data))}</article>"""
 
 
-def catalogue(pages, *, pilot=False):
+def catalogue(pages, *, pilot=False, title="All solo papers", fork=False):
     rows = []
     for page in pages:
         p, e, key = page["paper"], page["entry"], page["id"]
@@ -394,4 +403,79 @@ def catalogue(pages, *, pilot=False):
         <div class="tools">{issues_link}
         <a href="{h(quote(e['report']))}">Full evidence report</a></div></li>""")
     return f"""<section id="papers" class="view" hidden><nav><a href="#scorecard">← Scorecard</a></nav>
-    <h1>{"Selected papers" if pilot else "All solo papers"}</h1><ol>{"".join(rows)}</ol>{footer("", "", pilot=pilot)}</section>"""
+    <h1>{"Selected papers" if pilot else title}</h1><ol>{"".join(rows)}</ol>{footer("", "", pilot=pilot, fork=fork)}</section>"""
+
+
+# ---------------------------------------------------------------------------
+# Fork additions (scdenney/does-it-hold-up): listed joint work and tracks.
+# ---------------------------------------------------------------------------
+
+def list_title(data):
+    return "All papers" if joint(data) else "All solo papers"
+
+
+def coauthors(paper):
+    """The author's reviewed short form, such as "with Ward and Green"."""
+    return f'<span class="coauthors">{h(paper["coauthors"])}</span>' if paper.get("coauthors") else ""
+
+
+def track_note(paper):
+    return f'<p class="small trackNote">{h(QUAL_NOTE)}</p>' if track(paper) == "qualitative" else ""
+
+
+def joint_note(paper, data):
+    """Say whose assessment this is, and whether coauthors know about it."""
+    if not joint(data) or paper.get("authorship") != "coauthored":
+        return ""
+    told = ("Coauthors were informed on " + paper["joint_notice_date"] + "."
+            if "joint_notice_date" in paper else "Coauthors have not yet been informed.")
+    return f'<p class="small jointNote">{h(JOINT_NOTICE)} {h(told)}</p>'
+
+
+def joint_line(data):
+    """Keep the statement about joint work in view on the scorecard, outside the folded scope."""
+    if not joint(data) or all(p["authorship"] == "solo" for p in data["papers"]):
+        return ""
+    return f'<p class="small jointNote">{h(JOINT_NOTICE)}</p>'
+
+
+def tracked_scorecard(data, rows, pages):
+    """One listed group per track. The first group supplies the headline and the top questions."""
+    _, summaries = scorecard_groups(data, rows)
+    pending = any(s["scores"]["fully_replicated"]["open"] for s in summaries)
+    first = summaries[0]["papers"][0][0]
+    labels, asked, rule, names = labels_for(first)
+    hint = "The small dots summarize all claims in each group."
+    if pages:
+        hint += " The dots under a paper title open the evidence for individual claims."
+    blocks = ""
+    for n, s in enumerate(summaries):
+        sample = s["papers"][0][0]
+        own, own_asked, own_rule, _ = labels_for(sample)
+        if n:
+            # A later track brings its own column names, questions and rule.
+            heads = "".join(f"<span>{label}</span>" for label in own)
+            blocks += (f'<div class="chartRow chartHead trackHead"><h2>{h(s["label"])} track</h2>'
+                       f'<div class="quad">{heads}</div></div>'
+                       f'<div class="trackIntro"><p class="trackHeadline">{h(s["headline"])}</p>'
+                       f'{questions(own, own_asked)}<p class="replicationRule">{h(own_rule)}</p>'
+                       f'{track_note(sample)}</div>')
+        members = [page for page in pages if track(page["paper"]) == s["track"]]
+        ids = ("trackHeading-" + s["track"], "trackList-" + s["track"])
+        blocks += group(s, expandable=bool(members), ids=ids, labels=own)
+        if members:
+            listed = "".join(paper_row(page, i) for i, page in enumerate(members))
+            blocks += (f'<div id="{ids[1]}" class="paperList" role="group" '
+                       f'aria-labelledby="{ids[0]}">{listed}</div>')
+    opening = track_note(first)
+    return f"""<section id="scorecard" class="view">
+    <h1 class="replicationHeadline">{h(summaries[0]["headline"])}</h1>
+    <div class="keyBlock" data-zone="top">{questions(labels, asked)}<p class="replicationRule">{h(rule)}</p>{opening}</div>
+    <section class="chart"><div class="chartRow chartHead"><h2>Average grades</h2>
+    <div class="quad">{"".join(f"<span>{label}</span>" for label in labels)}</div></div>
+    {blocks}</section>
+    <div class="keyBlock" data-zone="bottom">{legend(pending, names)}</div>{joint_line(data)}
+    <details class="scope"><summary>What the audit covered</summary>
+    <p>Each paper has equal weight. {hint} {h(data["scope"])}</p>
+    </details><p class="methodLink"><a href="#method">How the grades work</a></p>
+    {footer("", "", link=materials_link(data), fork=True)}</section>"""

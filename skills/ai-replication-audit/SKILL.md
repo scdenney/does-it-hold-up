@@ -1,11 +1,13 @@
 ---
 name: ai-replication-audit
-description: Run a private, good-faith self-audit of quantitative social science. Trace every main claim through the paper and appendix, rerun the analysis, assess robustness and inference, prepare a tested replication package and build a linked dashboard and dated scorecard. Use also for inventory, a fictional demonstration or an explicitly requested external review. Excludes fraud detection.
+description: Run a private, good-faith self-audit of quantitative social science, or of source-based qualitative work on this fork's separate track. Trace every main claim through the paper and appendix, rerun the analysis, assess robustness and inference, prepare a tested replication package and build a linked dashboard and dated scorecard. Use also for inventory, a fictional demonstration or an explicitly requested external review. Excludes fraud detection.
 ---
 
 # Does It Hold Up?
 
 Help authors understand, correct and document their own research at their own pace. Give each claim the strongest defensible reading. Try the smallest documented repair that preserves the question, retain the original result and apply the same scrutiny to evidence in either direction. Never infer intent. Keep the work private and resumable. Take care of the record keeping. Tell the author what held up, what a reader should understand differently and why. Start with [the complete decision rules and method credits](ALGORITHM.md). Read [the protocol](references/PROTOCOL.md) and [workflow](references/maintenance.md) before a research audit. Record the bundled VERSION, input versions, date and review type.
+
+**Fork additions.** This copy can list coauthored papers, audit source-based papers on a separate track and use a display theme. Each is off unless the input files ask for it. Read [what the fork adds](references/fork.md) before building a scorecard that lists joint work, and [the qualitative track](references/qualitative.md) before auditing a paper without a dataset. Where those two files differ from the text below on coauthored papers or on the names of the first two checks, they govern.
 
 ## Start with what the author has
 

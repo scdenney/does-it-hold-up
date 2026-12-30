@@ -96,9 +96,12 @@ def expand(plan, catalog=CATALOG, *, archived=False):
             cases.update({k: t["rule"] for k in extra})
         instructions[key] = cases
         tests.append(dict(t, cases=list(cases)))
+    # Fork: a qualitative plan rests on sources where a numerical plan rests on core.
+    need(plan.get("track", "quantitative") in ("quantitative", "qualitative"), "Unknown track")
+    base = "source" if plan.get("track") == "qualitative" else "core"
     for claim, tags in coverage.items():
-        need("core" in tags and len(tags) >= 2,
-             f"Include core and applicable designs for {claim}. If none fit, add a custom check.")
+        need(base in tags and len(tags) >= 2,
+             f"Include {base} and applicable designs for {claim}. If none fit, add a custom check.")
     return dict(plan, tests=tests, catalog_sha256=digest(catalog)), instructions
 
 
@@ -151,11 +154,33 @@ def check_pair(t, row):
              "Test before, every position, after and no event")
         if t.get("any_event"):
             need(same(expected, [0] + [1] * n + [0, 0]), "Wrong any-event reference")
+    qualitative_pair(case, actual, expected)
     if case == "contrast.direct" and t.get("difference"):
         need(isinstance(expected, list), "Supply [difference, standard error]")
         difference(row, expected)
     if row["status"] == "verified":
         need(same(actual, expected), "Unequal results require an explanation, repair or follow-up")
+
+
+def qualitative_pair(case, actual, expected):
+    """Fork: the paper's side first, then the source's. Hold each comparison to its own kind of evidence."""
+    def words(v):
+        return text(v) or (isinstance(v, list) and bool(v) and all(map(text, v)))
+
+    def counts(v):
+        return [v] if finite(v) else v if isinstance(v, list) and v and all(map(finite, v)) else None
+    if case in ("quotation.wording", "document.translation"):
+        need(words(actual) and words(expected), "Give the passage as printed and as found in the source")
+    if case == "interview.count":
+        printed, rebuilt = counts(actual), counts(expected)
+        need(printed and rebuilt and len(printed) == len(rebuilt) and min(printed + rebuilt) >= 0,
+             "Give each count as printed and as rebuilt from the fieldwork record")
+    if case == "source.locate":
+        need(all(type(v) is int and v >= 0 for v in (actual, expected)) and expected <= actual and actual > 0,
+             "Give the number of sources cited and the number retrieved")
+    if case == "chronology.dates":
+        need(all(isinstance(v, list) and v and all(map(text, v)) for v in (actual, expected))
+             and len(actual) == len(expected), "List each date as printed and as found, in the same order")
 
 
 def history(plan, previous):

@@ -125,8 +125,9 @@ def major_summary(parts, selected):
 
 def prepare(spec, root):
     fields = {"paper", "as_of", "title", "author", "journal", "doi", "summary", "entries", "replication"}
-    require(set(spec) - {"data_credit"} == fields | ({"review", "revision"} if "review" in spec else {"checks"}),
+    require(set(spec) - {"data_credit", "track"} == fields | ({"review", "revision"} if "review" in spec else {"checks"}),
             "Use the handoff fields and exactly one decision source")
+    require(spec.get("track", "quantitative") in ("quantitative", "qualitative"), "Unknown track")
     for name in ("paper", "title", "author", "journal"):
         require(text(spec[name]) and not re.search(r"[\r\n]", spec[name]), "Check " + name)
     require(date.fromisoformat(spec["as_of"]).isoformat() == spec["as_of"], "Use YYYY-MM-DD")

@@ -1,0 +1,48 @@
+{
+  "paper": "Fictional example · harbor closure",
+  "checks": [
+    {
+      "id": "page4.quote",
+      "status": "correction",
+      "original": "We hope to reopen the harbor by spring.",
+      "maintained": "We hope to reopen the harbor by spring.",
+      "why": "The newspaper report of the meeting prints a hope. The paper prints a commitment.",
+      "evidence": "Fictional newspaper report, 4 March, page 2",
+      "issue": "E1",
+      "page_checked": true,
+      "belief": "Officials spoke of reopening. They did not promise a date.",
+      "reuse": "Quote the sentence as the report prints it."
+    },
+    {
+      "id": "abstract.count",
+      "status": "correction",
+      "original": "21 interviews",
+      "maintained": "21 interviews",
+      "why": "The fieldwork log lists 21 interviews. The abstract counts three scheduled interviews that did not take place.",
+      "evidence": "Fictional fieldwork log, rows 1 to 24",
+      "issue": "E2",
+      "page_checked": true,
+      "belief": "The account rests on 21 interviews, as the methods section says.",
+      "reuse": "Cite 21 interviews.",
+      "raw": {
+        "original": "21",
+        "maintained": "21",
+        "independent": "21"
+      }
+    },
+    {
+      "id": "methods.count",
+      "status": "agrees",
+      "original": "21 interviews",
+      "maintained": "21 interviews",
+      "why": "The fieldwork log and the methods section agree.",
+      "evidence": "Fictional fieldwork log, rows 1 to 24",
+      "raw": {
+        "original": "21",
+        "maintained": "21",
+        "independent": "21"
+      }
+    }
+  ],
+  "plan_sha256": "c75d376e19622f27d93a75027e4864b03a8961c510442825fe9d022df50dea89"
+}
